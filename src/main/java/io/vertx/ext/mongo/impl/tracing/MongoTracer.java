@@ -8,7 +8,9 @@ import io.vertx.core.tracing.TracingPolicy;
 import io.vertx.ext.mongo.tracing.MongoTracerRequest;
 import org.reactivestreams.Publisher;
 import org.reactivestreams.Subscriber;
+import org.reactivestreams.Subscription;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 /**
@@ -47,7 +49,7 @@ public final class MongoTracer {
     private final VertxTracer tracer;
     private final Object trace;
     private final Subscriber<T> actual;
-    private boolean ended;
+    private final AtomicBoolean ended = new AtomicBoolean();
 
     private TracingSubscriber(ContextInternal context, VertxTracer tracer, Object trace, Subscriber<T> actual) {
       this.context = context;
@@ -57,8 +59,22 @@ public final class MongoTracer {
     }
 
     @Override
-    public void onSubscribe(org.reactivestreams.Subscription s) {
-      actual.onSubscribe(s);
+    public void onSubscribe(Subscription subscription) {
+      actual.onSubscribe(new Subscription() {
+        @Override
+        public void request(long n) {
+          subscription.request(n);
+        }
+
+        @Override
+        public void cancel() {
+          try {
+            subscription.cancel();
+          } finally {
+            end(null);
+          }
+        }
+      });
     }
 
     @Override
@@ -85,8 +101,7 @@ public final class MongoTracer {
     }
 
     private void end(Throwable failure) {
-      if (!ended) {
-        ended = true;
+      if (ended.compareAndSet(false, true)) {
         tracer.receiveResponse(context, null, trace, failure, TagExtractor.empty());
       }
     }

@@ -400,7 +400,7 @@ public class MongoClientImpl implements io.vertx.ext.mongo.MongoClient, Closeabl
       .command("filter", query)
       .options(options.toJson())
       .build();
-    return new PublisherAdapter<>(context, MongoTracer.publisher(context, request, TracingPolicy.PROPAGATE, view), options.getBatchSize());
+    return new PublisherAdapter<>(context, MongoTracer.publisher(context, request, tracingPolicy, view), options.getBatchSize());
   }
 
   @Override
@@ -966,7 +966,7 @@ public class MongoClientImpl implements io.vertx.ext.mongo.MongoClient, Closeabl
         .command("resultClass", resultClassname)
         .options(distinctOptions != null ? distinctOptions.toJson() : null)
         .build();
-      PublisherAdapter<?> readStream = new PublisherAdapter<>(context, MongoTracer.publisher(context, request, TracingPolicy.PROPAGATE, distinctValuesWithQuery), batchSize);
+      PublisherAdapter<?> readStream = new PublisherAdapter<>(context, MongoTracer.publisher(context, request, tracingPolicy, distinctValuesWithQuery), batchSize);
       return new MappingStream<>(readStream, value -> new JsonObject().put(fieldName, value));
     } catch (ClassNotFoundException e) {
       return new FailedStream(e);
@@ -1001,7 +1001,7 @@ public class MongoClientImpl implements io.vertx.ext.mongo.MongoClient, Closeabl
       .command("pipeline", pipeline)
       .options(options.toJson())
       .build();
-    return new PublisherAdapter<>(context, MongoTracer.publisher(context, request, TracingPolicy.PROPAGATE, view), options.getBatchSize());
+    return new PublisherAdapter<>(context, MongoTracer.publisher(context, request, tracingPolicy, view), options.getBatchSize());
   }
 
   @Override
@@ -1028,7 +1028,7 @@ public class MongoClientImpl implements io.vertx.ext.mongo.MongoClient, Closeabl
       .option("withUpdatedDocument", withUpdatedDoc)
       .option("batchSize", batchSize)
       .build();
-    return new PublisherAdapter<>(context, MongoTracer.publisher(context, request, TracingPolicy.PROPAGATE, changeStreamPublisher), batchSize);
+    return new PublisherAdapter<>(context, MongoTracer.publisher(context, request, tracingPolicy, changeStreamPublisher), batchSize);
   }
 
   private DistinctPublisher<?> findDistinctValuesWithQuery(String collection, String fieldName, String resultClassname, JsonObject query, DistinctOptions distinctOptions) throws ClassNotFoundException {

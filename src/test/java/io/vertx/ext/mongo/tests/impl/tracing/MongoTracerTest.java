@@ -79,6 +79,26 @@ public class MongoTracerTest {
   }
 
   @Test
+  public void shouldEndSpanOnceWhenSubscriptionIsCancelled() {
+    RecordingTracer recorder = new RecordingTracer(true);
+    ContextInternal context = context(recorder.tracer, TracingPolicy.PROPAGATE);
+    TestPublisher<String> publisher = new TestPublisher<>("value", null);
+    TestSubscriber<String> subscriber = new TestSubscriber<>();
+    MongoTracerRequest request = MongoTracerRequest.create("db", "collection", "watch").build();
+
+    MongoTracer.publisher(context, request, TracingPolicy.PROPAGATE, publisher).subscribe(subscriber);
+    subscriber.subscription.cancel();
+    subscriber.request(1);
+
+    assertTrue(subscriber.items.isEmpty());
+    assertFalse(subscriber.completed);
+    assertEquals(Collections.singletonList(recorder.traceToken), recorder.traces);
+    subscriber.subscription.cancel();
+    publisher.subscriber.onComplete();
+    assertEquals(Collections.singletonList(null), recorder.failures);
+  }
+
+  @Test
   public void shouldInstrumentFailure() {
     RuntimeException boom = new RuntimeException("boom");
     RecordingTracer recorder = new RecordingTracer(true);
